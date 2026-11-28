@@ -1,1 +1,19 @@
-PLACEHOLDER
+{
+  "name": "Gestionale Zona Immobiliare",
+  "short_name": "Gestionale Zona",
+  "description": "Mappa, immobili e agenda della tua zona immobiliare",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f4cd.png",
+      "sizes": "72x72",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
