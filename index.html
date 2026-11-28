@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gestionale Zona Immobiliare</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; }
+    #map { width: 100%; height: 100vh; position: absolute; top: 0; left: 0; z-index: 0; }
+    .glass-btn {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.5);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    }
+    .panel-slide { transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+    .panel-slide.open { transform: translateY(0); }
+    .modal-bg { background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); }
+    .leaflet-bottom, .leaflet-top { z-index: 10 !important; }
+  </style>
+</head>
+<body class="bg-slate-100">
+
+  <div id="map"></div>
+
+  <div class="absolute top-3 right-3 z-20 flex flex-col gap-2">
+    <button onclick="centerOnUser()" class="glass-btn w-11 h-11 rounded-2xl flex items-center justify-center text-blue-600 active:scale-95 transition" title="Centra GPS">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    </button>
+    <button onclick="toggleMapLayer()" class="glass-btn w-11 h-11 rounded-2xl flex items-center justify-center text-slate-700 active:scale-95 transition" title="Layer mappa">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+    </button>
+    <button onclick="openTools()" class="glass-btn w-11 h-11 rounded-2xl flex items-center justify-center text-amber-600 active:scale-95 transition" title="Strumenti">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+    </button>
+    <button onclick="openAgenda()" class="glass-btn w-11 h-11 rounded-2xl flex items-center justify-center text-purple-600 active:scale-95 transition relative" title="Agenda">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <span id="agenda-badge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+    </button>
+    <button onclick="openAddBuilding()" class="glass-btn w-11 h-11 rounded-2xl flex items-center justify-center text-emerald-600 active:scale-95 transition" title="Aggiungi edificio">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+    </button>
+  </div>
+
+  <div class="absolute top-3 left-3 z-20 glass-btn px-3 py-2 rounded-2xl">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center text-white">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z"/></svg>
+      </div>
+      <div>
+        <div class="text-xs font-bold text-slate-800 leading-tight">Gestionale Zona</div>
+        <div class="text-[10px] text-slate-500">Immobiliare · Demo</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="building-panel" class="panel-slide absolute bottom-0 left-0 right-0 z-30 bg-white rounded-t-3xl shadow-2xl max-h-[78vh] flex flex-col border-t border-slate-100">
+    <div class="p-4 pb-2 flex justify-between items-start">
+      <div class="pr-3 flex-1 min-w-0">
+        <h2 id="panel-address" class="text-lg font-bold text-slate-800 truncate">Indirizzo</h2>
+        <p id="panel-meta" class="text-xs text-slate-500 mt-0.5">—</p>
+      </div>
+      <button onclick="closePanel()" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none px-1">&times;</button>
+    </div>
+    <div class="px-4 pb-3 flex gap-2 flex-wrap">
+      <span id="panel-status" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">—</span>
+      <span id="panel-omi" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-800">OMI —</span>
+    </div>
+    <div class="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
+      <div id="apartments-list" class="space-y-2"></div>
+      <button onclick="addApartment()" class="w-full border-2 border-dashed border-slate-200 rounded-2xl py-3 text-sm font-semibold text-slate-500 hover:border-blue-300 hover:text-blue-600 transition">
+        + Aggiungi unità / appartamento
+      </button>
+    </div>
+    <div class="p-3 border-t border-slate-100 flex gap-2">
+      <button onclick="editCurrentBuilding()" class="flex-1 bg-slate-100 text-slate-800 font-bold py-2.5 rounded-xl text-sm">Modifica</button>
+      <button onclick="deleteCurrentBuilding()" class="px-4 bg-red-50 text-red-600 font-bold py-2.5 rounded-xl text-sm">Elimina</button>
+    </div>
+  </div>
+
+  <div id="tools-modal" class="hidden fixed inset-0 z-50 modal-bg flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b flex justify-between items-center">
+        <h3 class="font-bold text-slate-800">Strumenti da campo</h3>
+        <button onclick="closeTools()" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="flex border-b text-xs font-bold">
+        <button onclick="switchTool('meter')" id="tab-meter" class="flex-1 py-3 text-amber-700 border-b-2 border-amber-500">📏 Metro</button>
+        <button onclick="switchTool('mortgage')" id="tab-mortgage" class="flex-1 py-3 text-slate-500">💰 Mutuo</button>
+        <button onclick="switchTool('notes')" id="tab-notes" class="flex-1 py-3 text-slate-500">📝 Note</button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1">
+        <div id="tool-meter" class="space-y-3">
+          <p class="text-xs text-slate-600">Inserisci le misure della stanza per calcolare l’area.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Larghezza (m)</label>
+              <input type="number" step="0.01" id="room-w" value="4.5" class="w-full border rounded-xl p-2.5 text-sm font-semibold" oninput="calcRoom()" />
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Lunghezza (m)</label>
+              <input type="number" step="0.01" id="room-l" value="5.2" class="w-full border rounded-xl p-2.5 text-sm font-semibold" oninput="calcRoom()" />
+            </div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center">
+            <div class="text-3xl font-black text-amber-900" id="room-mq">23.4 mq</div>
+            <div class="text-xs text-amber-700 mt-1">Area calpestabile stimata</div>
+          </div>
+          <input type="text" id="room-name" placeholder="Nome stanza (es. Soggiorno)" class="w-full border rounded-xl p-2.5 text-sm" />
+          <button onclick="saveRoomNote()" class="w-full bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm">Salva in note campo</button>
+          <div id="saved-rooms" class="space-y-1 text-xs"></div>
+        </div>
+        <div id="tool-mortgage" class="hidden space-y-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600">Importo mutuo (€)</label>
+            <input type="number" id="mort-amount" value="180000" class="w-full border rounded-xl p-2.5 text-sm font-semibold" oninput="calcMortgage()" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Anni</label>
+              <select id="mort-years" class="w-full border rounded-xl p-2.5 text-sm font-semibold" onchange="calcMortgage()">
+                <option value="15">15</option>
+                <option value="20" selected>20</option>
+                <option value="25">25</option>
+                <option value="30">30</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600">Tasso %</label>
+              <input type="number" step="0.05" id="mort-rate" value="3.25" class="w-full border rounded-xl p-2.5 text-sm font-semibold" oninput="calcMortgage()" />
+            </div>
+          </div>
+          <div class="bg-emerald-600 text-white rounded-2xl p-4 text-center">
+            <div class="text-2xl font-black" id="mort-monthly">€ 1.021</div>
+            <div class="text-xs opacity-90 mt-1">Rata mensile stimata</div>
+            <div class="text-[11px] mt-2 opacity-80" id="mort-interest">Interessi totali: € —</div>
+          </div>
+        </div>
+        <div id="tool-notes" class="hidden space-y-2">
+          <textarea id="field-notes" rows="6" class="w-full border rounded-2xl p-3 text-sm" placeholder="Note di sopralluogo..."></textarea>
+          <button onclick="saveFieldNotes()" class="w-full bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm">Salva note</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="agenda-modal" class="hidden fixed inset-0 z-50 modal-bg flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg sm:rounded-3xl rounded-t-3xl max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b flex justify-between items-center">
+        <h3 class="font-bold text-slate-800">Agenda appuntamenti</h3>
+        <button onclick="closeAgenda()" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-3 border-b flex gap-2 items-center">
+        <button onclick="changeAgendaDay(-1)" class="px-3 py-1.5 rounded-lg bg-purple-50 text-purple-800 text-xs font-bold">←</button>
+        <span id="agenda-date-label" class="flex-1 text-center text-sm font-bold text-slate-800"></span>
+        <button onclick="changeAgendaDay(1)" class="px-3 py-1.5 rounded-lg bg-purple-50 text-purple-800 text-xs font-bold">→</button>
+        <button onclick="openAddEvent()" class="bg-purple-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ Evento</button>
+      </div>
+      <div id="agenda-list" class="flex-1 overflow-y-auto p-4 space-y-2 min-h-[200px]"></div>
+    </div>
+  </div>
+
+  <div id="building-modal" class="hidden fixed inset-0 z-50 modal-bg flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b flex justify-between items-center">
+        <h3 id="building-modal-title" class="font-bold text-slate-800">Nuovo edificio</h3>
+        <button onclick="closeBuildingModal()" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1">
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 uppercase">Indirizzo</label>
+          <input type="text" id="b-address" class="w-full border rounded-xl p-2.5 text-sm font-medium" placeholder="Es. Via Roma 15, Milano" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase">Latitudine</label>
+            <input type="number" step="any" id="b-lat" class="w-full border rounded-xl p-2.5 text-sm" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase">Longitudine</label>
+            <input type="number" step="any" id="b-lng" class="w-full border rounded-xl p-2.5 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 uppercase">Valore OMI €/mq (stimato)</label>
+          <input type="number" id="b-omi" class="w-full border rounded-xl p-2.5 text-sm" placeholder="Es. 3200" value="2800" />
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 uppercase">Note edificio</label>
+          <textarea id="b-notes" rows="2" class="w-full border rounded-xl p-2.5 text-sm" placeholder="Accesso, citofono, note..."></textarea>
+        </div>
+        <p class="text-[11px] text-slate-500">Clicca sulla mappa o usa “Centra GPS” prima di aprire questo form per precompilare le coordinate.</p>
+      </div>
+      <div class="p-4 border-t">
+        <button onclick="saveBuilding()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-2xl text-sm">Salva edificio</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="event-modal" class="hidden fixed inset-0 z-50 modal-bg flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md sm:rounded-3xl rounded-t-3xl shadow-2xl">
+      <div class="p-4 border-b flex justify-between items-center">
+        <h3 class="font-bold text-slate-800">Nuovo appuntamento</h3>
+        <button onclick="closeEventModal()" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input type="text" id="ev-title" class="w-full border rounded-xl p-2.5 text-sm font-medium" placeholder="Titolo (es. Visita Via Roma)" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600">Ora</label>
+            <input type="time" id="ev-time" class="w-full border rounded-xl p-2.5 text-sm" value="10:00" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600">Durata (min)</label>
+            <input type="number" id="ev-duration" class="w-full border rounded-xl p-2.5 text-sm" value="45" />
+          </div>
+        </div>
+        <input type="text" id="ev-place" class="w-full border rounded-xl p-2.5 text-sm" placeholder="Luogo / indirizzo" />
+        <button onclick="saveEvent()" class="w-full bg-purple-600 text-white font-bold py-3 rounded-2xl text-sm">Salva in agenda</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE = { buildings: 'gzi_buildings', events: 'gzi_events', rooms: 'gzi_rooms', notes: 'gzi_notes' };
+    let map, markers = {}, currentBuildingId = null, editingId = null;
+    let streetLayer, satLayer, usingSat = false;
+    let agendaDay = new Date(); agendaDay.setHours(0,0,0,0);
+    let lastMapClick = null;
+
+    function load(key, def) { try { return JSON.parse(localStorage.getItem(key)) || def; } catch { return def; } }
+    function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+    let buildings = load(STORAGE.buildings, []);
+    let events = load(STORAGE.events, []);
+    let rooms = load(STORAGE.rooms, []);
+    let fieldNotes = localStorage.getItem(STORAGE.notes) || '';
+
+    function initMap() {
+      map = L.map('map', { zoomControl: false }).setView([45.4642, 9.1900], 14);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+      streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(map);
+      satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Esri', maxZoom: 19 });
+      map.on('click', (e) => {
+        lastMapClick = e.latlng;
+        if (!document.getElementById('building-modal').classList.contains('hidden')) {
+          document.getElementById('b-lat').value = e.latlng.lat.toFixed(6);
+          document.getElementById('b-lng').value = e.latlng.lng.toFixed(6);
+        }
+      });
+      renderMarkers();
+      tryGeolocate(false);
+    }
+
+    function toggleMapLayer() {
+      if (usingSat) { map.removeLayer(satLayer); streetLayer.addTo(map); }
+      else { map.removeLayer(streetLayer); satLayer.addTo(map); }
+      usingSat = !usingSat;
+    }
+
+    function centerOnUser() { tryGeolocate(true); }
+
+    function tryGeolocate(force) {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const ll = [pos.coords.latitude, pos.coords.longitude];
+          map.setView(ll, force ? 16 : map.getZoom());
+          if (force) {
+            lastMapClick = L.latLng(ll[0], ll[1]);
+            L.circleMarker(ll, { radius: 8, color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.5 }).addTo(map);
+          }
+        }, () => {}, { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    function statusColor(status) {
+      const m = { libero: '#22c55e', occupato: '#f59e0b', trattativa: '#3b82f6', venduto: '#94a3b8', affittato: '#a855f7' };
+      return m[status] || '#64748b';
+    }
+
+    function renderMarkers() {
+      Object.values(markers).forEach(m => map.removeLayer(m));
+      markers = {};
+      buildings.forEach(b => {
+        const summary = summarizeApts(b.apartments || []);
+        const color = statusColor(summary.main);
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="background:${color};width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>`,
+          iconSize: [28, 28], iconAnchor: [14, 28]
+        });
+        const m = L.marker([b.lat, b.lng], { icon, draggable: true }).addTo(map);
+        m.on('click', () => openBuildingPanel(b.id));
+        m.on('dragend', (e) => {
+          const p = e.target.getLatLng();
+          b.lat = p.lat; b.lng = p.lng;
+          save(STORAGE.buildings, buildings);
+        });
+        markers[b.id] = m;
+      });
+    }
+
+    function summarizeApts(apts) {
+      if (!apts.length) return { main: 'libero', label: 'Nessuna unità' };
+      const counts = {};
+      apts.forEach(a => { counts[a.status] = (counts[a.status] || 0) + 1; });
+      const main = Object.keys(counts).sort((a,b) => counts[b]-counts[a])[0];
+      return { main, label: `${apts.length} unità · ${main}` };
+    }
+
+    function openBuildingPanel(id) {
+      const b = buildings.find(x => x.id === id);
+      if (!b) return;
+      currentBuildingId = id;
+      document.getElementById('panel-address').textContent = b.address || 'Senza indirizzo';
+      const sum = summarizeApts(b.apartments || []);
+      document.getElementById('panel-meta').textContent = sum.label;
+      document.getElementById('panel-status').textContent = sum.main.toUpperCase();
+      document.getElementById('panel-status').style.background = statusColor(sum.main) + '22';
+      document.getElementById('panel-status').style.color = statusColor(sum.main);
+      document.getElementById('panel-omi').textContent = b.omi ? `OMI € ${Number(b.omi).toLocaleString('it-IT')}/mq` : 'OMI —';
+      renderApartments(b);
+      document.getElementById('building-panel').classList.add('open');
+    }
+
+    function closePanel() {
+      document.getElementById('building-panel').classList.remove('open');
+      currentBuildingId = null;
+    }
+
+    function renderApartments(b) {
+      const el = document.getElementById('apartments-list');
+      const apts = b.apartments || [];
+      if (!apts.length) {
+        el.innerHTML = '<p class="text-sm text-slate-400 text-center py-4">Nessuna unità censita</p>';
+        return;
+      }
+      el.innerHTML = apts.map((a, i) => `
+        <div class="border border-slate-200 rounded-2xl p-3 flex gap-3 items-start">
+          <div class="w-2 h-2 rounded-full mt-1.5 shrink-0" style="background:${statusColor(a.status)}"></div>
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-sm text-slate-800">${a.name || 'Unità ' + (i+1)}</div>
+            <div class="text-xs text-slate-500 mt-0.5">${a.mq ? a.mq + ' mq' : '—'} · Piano ${a.floor ?? '—'} · ${a.status}</div>
+            ${a.price ? `<div class="text-xs font-semibold text-emerald-700 mt-1">€ ${Number(a.price).toLocaleString('it-IT')}</div>` : ''}
+          </div>
+          <button onclick="removeApartment(${i})" class="text-slate-300 hover:text-red-500 text-lg leading-none">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function addApartment() {
+      const b = buildings.find(x => x.id === currentBuildingId);
+      if (!b) return;
+      const name = prompt('Nome / Interno (es. Int. 3 / Piano 2):', 'Interno ' + ((b.apartments||[]).length + 1));
+      if (!name) return;
+      const mq = prompt('Metri quadri:', '65');
+      const status = prompt('Stato (libero / occupato / trattativa / venduto / affittato):', 'libero') || 'libero';
+      const price = prompt('Prezzo richiesto € (opzionale):', '');
+      if (!b.apartments) b.apartments = [];
+      b.apartments.push({ name, mq: mq ? Number(mq) : null, floor: '', status: status.toLowerCase(), price: price ? Number(price) : null });
+      save(STORAGE.buildings, buildings);
+      openBuildingPanel(b.id);
+      renderMarkers();
+    }
+
+    function removeApartment(idx) {
+      const b = buildings.find(x => x.id === currentBuildingId);
+      if (!b || !confirm('Eliminare questa unità?')) return;
+      b.apartments.splice(idx, 1);
+      save(STORAGE.buildings, buildings);
+      openBuildingPanel(b.id);
+      renderMarkers();
+    }
+
+    function deleteCurrentBuilding() {
+      if (!currentBuildingId || !confirm('Eliminare questo edificio e tutte le unità?')) return;
+      buildings = buildings.filter(b => b.id !== currentBuildingId);
+      save(STORAGE.buildings, buildings);
+      closePanel();
+      renderMarkers();
+    }
+
+    function editCurrentBuilding() {
+      const b = buildings.find(x => x.id === currentBuildingId);
+      if (!b) return;
+      editingId = b.id;
+      document.getElementById('building-modal-title').textContent = 'Modifica edificio';
+      document.getElementById('b-address').value = b.address || '';
+      document.getElementById('b-lat').value = b.lat;
+      document.getElementById('b-lng').value = b.lng;
+      document.getElementById('b-omi').value = b.omi || '';
+      document.getElementById('b-notes').value = b.notes || '';
+      document.getElementById('building-modal').classList.remove('hidden');
+    }
+
+    function openAddBuilding() {
+      editingId = null;
+      document.getElementById('building-modal-title').textContent = 'Nuovo edificio';
+      document.getElementById('b-address').value = '';
+      document.getElementById('b-omi').value = '2800';
+      document.getElementById('b-notes').value = '';
+      if (lastMapClick) {
+        document.getElementById('b-lat').value = lastMapClick.lat.toFixed(6);
+        document.getElementById('b-lng').value = lastMapClick.lng.toFixed(6);
+      } else {
+        const c = map.getCenter();
+        document.getElementById('b-lat').value = c.lat.toFixed(6);
+        document.getElementById('b-lng').value = c.lng.toFixed(6);
+      }
+      document.getElementById('building-modal').classList.remove('hidden');
+    }
+
+    function closeBuildingModal() {
+      document.getElementById('building-modal').classList.add('hidden');
+      editingId = null;
+    }
+
+    function saveBuilding() {
+      const address = document.getElementById('b-address').value.trim();
+      const lat = parseFloat(document.getElementById('b-lat').value);
+      const lng = parseFloat(document.getElementById('b-lng').value);
+      const omi = parseFloat(document.getElementById('b-omi').value) || null;
+      const notes = document.getElementById('b-notes').value.trim();
+      if (!address || isNaN(lat) || isNaN(lng)) { alert('Inserisci indirizzo e coordinate valide.'); return; }
+      if (editingId) {
+        const b = buildings.find(x => x.id === editingId);
+        if (b) { b.address = address; b.lat = lat; b.lng = lng; b.omi = omi; b.notes = notes; }
+      } else {
+        buildings.push({ id: 'b_' + Date.now(), address, lat, lng, omi, notes, apartments: [] });
+      }
+      save(STORAGE.buildings, buildings);
+      closeBuildingModal();
+      renderMarkers();
+      if (editingId) openBuildingPanel(editingId);
+    }
+
+    function openTools() {
+      document.getElementById('tools-modal').classList.remove('hidden');
+      document.getElementById('field-notes').value = fieldNotes;
+      renderSavedRooms();
+      calcRoom();
+      calcMortgage();
+    }
+    function closeTools() { document.getElementById('tools-modal').classList.add('hidden'); }
+    function switchTool(name) {
+      ['meter','mortgage','notes'].forEach(t => {
+        document.getElementById('tool-' + t).classList.toggle('hidden', t !== name);
+        const tab = document.getElementById('tab-' + t);
+        tab.className = t === name ? 'flex-1 py-3 text-amber-700 border-b-2 border-amber-500' : 'flex-1 py-3 text-slate-500';
+        if (name === 'mortgage' && t === name) tab.className = 'flex-1 py-3 text-emerald-700 border-b-2 border-emerald-500';
+        if (name === 'notes' && t === name) tab.className = 'flex-1 py-3 text-slate-800 border-b-2 border-slate-600';
+      });
+    }
+    function calcRoom() {
+      const w = parseFloat(document.getElementById('room-w').value) || 0;
+      const l = parseFloat(document.getElementById('room-l').value) || 0;
+      document.getElementById('room-mq').textContent = (w * l).toFixed(1) + ' mq';
+    }
+    function saveRoomNote() {
+      const name = document.getElementById('room-name').value.trim() || 'Stanza';
+      const mq = document.getElementById('room-mq').textContent;
+      rooms.push({ name, mq, at: new Date().toISOString() });
+      save(STORAGE.rooms, rooms);
+      document.getElementById('room-name').value = '';
+      renderSavedRooms();
+    }
+    function renderSavedRooms() {
+      const el = document.getElementById('saved-rooms');
+      if (!rooms.length) { el.innerHTML = ''; return; }
+      el.innerHTML = '<div class="font-bold text-[11px] text-slate-500 uppercase mt-2">Salvate</div>' +
+        rooms.map((r,i) => `<div class="flex justify-between items-center bg-amber-50 rounded-lg px-2 py-1.5"><span>${r.name} · ${r.mq}</span><button onclick="rooms.splice(${i},1);save(STORAGE.rooms,rooms);renderSavedRooms()" class="text-red-400">×</button></div>`).join('');
+    }
+    function calcMortgage() {
+      const P = parseFloat(document.getElementById('mort-amount').value) || 0;
+      const years = parseInt(document.getElementById('mort-years').value) || 20;
+      const rate = (parseFloat(document.getElementById('mort-rate').value) || 0) / 100 / 12;
+      const n = years * 12;
+      let monthly = 0;
+      if (rate > 0) monthly = P * rate * Math.pow(1+rate, n) / (Math.pow(1+rate, n) - 1);
+      else monthly = P / n;
+      const total = monthly * n;
+      document.getElementById('mort-monthly').textContent = '€ ' + Math.round(monthly).toLocaleString('it-IT');
+      document.getElementById('mort-interest').textContent = 'Interessi totali: € ' + Math.round(total - P).toLocaleString('it-IT');
+    }
+    function saveFieldNotes() {
+      fieldNotes = document.getElementById('field-notes').value;
+      localStorage.setItem(STORAGE.notes, fieldNotes);
+      alert('Note salvate');
+    }
+
+    function openAgenda() {
+      document.getElementById('agenda-modal').classList.remove('hidden');
+      renderAgenda();
+    }
+    function closeAgenda() { document.getElementById('agenda-modal').classList.add('hidden'); }
+    function changeAgendaDay(delta) {
+      agendaDay.setDate(agendaDay.getDate() + delta);
+      renderAgenda();
+    }
+    function renderAgenda() {
+      const label = agendaDay.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+      document.getElementById('agenda-date-label').textContent = label.charAt(0).toUpperCase() + label.slice(1);
+      const dayStart = new Date(agendaDay);
+      const dayEnd = new Date(agendaDay); dayEnd.setHours(23,59,59,999);
+      const dayEvents = events.filter(e => {
+        const t = new Date(e.datetime);
+        return t >= dayStart && t <= dayEnd;
+      }).sort((a,b) => new Date(a.datetime) - new Date(b.datetime));
+      const el = document.getElementById('agenda-list');
+      if (!dayEvents.length) {
+        el.innerHTML = '<p class="text-sm text-slate-400 text-center py-8">Nessun appuntamento in questo giorno</p>';
+      } else {
+        el.innerHTML = dayEvents.map(e => {
+          const t = new Date(e.datetime);
+          const time = t.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+          return `<div class="border border-purple-100 bg-purple-50/50 rounded-2xl p-3 flex gap-3">
+            <div class="text-purple-700 font-black text-sm w-12 shrink-0">${time}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-sm text-slate-800">${e.title}</div>
+              ${e.place ? `<div class="text-xs text-slate-500 mt-0.5">${e.place}</div>` : ''}
+              <div class="text-[11px] text-slate-400">${e.duration || 45} min</div>
+            </div>
+            <button onclick="deleteEvent('${e.id}')" class="text-slate-300 hover:text-red-500">×</button>
+          </div>`;
+        }).join('');
+      }
+      updateAgendaBadge();
+    }
+    function updateAgendaBadge() {
+      const today = new Date(); today.setHours(0,0,0,0);
+      const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+      const count = events.filter(e => {
+        const t = new Date(e.datetime);
+        return t >= today && t < tomorrow;
+      }).length;
+      const badge = document.getElementById('agenda-badge');
+      if (count > 0) { badge.textContent = count; badge.classList.remove('hidden'); }
+      else badge.classList.add('hidden');
+    }
+    function openAddEvent() {
+      document.getElementById('ev-title').value = '';
+      document.getElementById('ev-place').value = '';
+      document.getElementById('ev-time').value = '10:00';
+      document.getElementById('ev-duration').value = '45';
+      document.getElementById('event-modal').classList.remove('hidden');
+    }
+    function closeEventModal() { document.getElementById('event-modal').classList.add('hidden'); }
+    function saveEvent() {
+      const title = document.getElementById('ev-title').value.trim();
+      if (!title) return alert('Inserisci un titolo');
+      const time = document.getElementById('ev-time').value || '10:00';
+      const [h,m] = time.split(':').map(Number);
+      const dt = new Date(agendaDay);
+      dt.setHours(h, m, 0, 0);
+      events.push({
+        id: 'e_' + Date.now(),
+        title,
+        datetime: dt.toISOString(),
+        duration: parseInt(document.getElementById('ev-duration').value) || 45,
+        place: document.getElementById('ev-place').value.trim()
+      });
+      save(STORAGE.events, events);
+      closeEventModal();
+      renderAgenda();
+    }
+    function deleteEvent(id) {
+      if (!confirm('Eliminare appuntamento?')) return;
+      events = events.filter(e => e.id !== id);
+      save(STORAGE.events, events);
+      renderAgenda();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      updateAgendaBadge();
+      if (buildings.length === 0) {
+        buildings = [
+          {
+            id: 'b_demo1',
+            address: 'Via Torino 12, Milano',
+            lat: 45.4612, lng: 9.1850,
+            omi: 4200,
+            notes: 'Edificio demo – zona Duomo',
+            apartments: [
+              { name: 'Int. 1 · Piano 2', mq: 75, status: 'libero', price: 385000 },
+              { name: 'Int. 4 · Piano 3', mq: 92, status: 'trattativa', price: 460000 }
+            ]
+          },
+          {
+            id: 'b_demo2',
+            address: 'Corso Buenos Aires 45, Milano',
+            lat: 45.4780, lng: 9.2070,
+            omi: 5100,
+            notes: '',
+            apartments: [
+              { name: 'Monolocale', mq: 38, status: 'affittato', price: null }
+            ]
+          }
+        ];
+        save(STORAGE.buildings, buildings);
+        renderMarkers();
+      }
+    });
+  </script>
+</body>
+</html>
