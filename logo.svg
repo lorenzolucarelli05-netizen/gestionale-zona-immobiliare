@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="200" height="240">
+  <defs>
+    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B84A62"/>
+      <stop offset="55%" stop-color="#7B1E3A"/>
+      <stop offset="100%" stop-color="#3D0C1A"/>
+    </linearGradient>
+    <linearGradient id="b" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D4788A"/>
+      <stop offset="45%" stop-color="#8B2A45"/>
+      <stop offset="100%" stop-color="#4A0F22"/>
+    </linearGradient>
+    <linearGradient id="c" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#F0C4CE"/>
+      <stop offset="35%" stop-color="#A84860"/>
+      <stop offset="100%" stop-color="#5C162C"/>
+    </linearGradient>
+    <linearGradient id="h" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff" stop-opacity="0.5"/>
+      <stop offset="60%" stop-color="#fff" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M100 8 L28 150 L100 210 Z" fill="url(#a)"/>
+  <path d="M100 8 L172 150 L100 210 Z" fill="url(#b)"/>
+  <path d="M28 150 L100 210 L70 175 Z" fill="#4A0F22"/>
+  <path d="M172 150 L100 210 L130 175 Z" fill="#2E0812"/>
+  <path d="M100 8 L100 210 L90 160 Z" fill="url(#c)" opacity="0.55"/>
+  <path d="M100 8 L55 95 L100 85 L145 95 Z" fill="url(#h)"/>
+  <path d="M100 8 L100 210" stroke="#fff" stroke-opacity="0.15" stroke-width="0.8" fill="none"/>
+  <path d="M100 8 L28 150" stroke="#fff" stroke-opacity="0.12" stroke-width="0.6" fill="none"/>
+  <path d="M100 8 L172 150" stroke="#fff" stroke-opacity="0.1" stroke-width="0.6" fill="none"/>
+  <path d="M28 150 L100 85 L172 150" stroke="#fff" stroke-opacity="0.12" stroke-width="0.6" fill="none"/>
+  <circle cx="78" cy="52" r="1.8" fill="#fff" opacity="0.7"/>
+  <circle cx="125" cy="72" r="1.2" fill="#fff" opacity="0.45"/>
+</svg>
