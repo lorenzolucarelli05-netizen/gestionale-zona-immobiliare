@@ -4,37 +4,65 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="Prisma Casa"/>
-<meta name="mobile-web-app-capable" content="yes"/>
 <meta name="theme-color" content="#7B1E3A"/>
-<link rel="manifest" href="manifest.json"/>
-<link rel="apple-touch-icon" href="icon-180.png"/>
 <title>Prisma Casa — Gestionale Zona</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-<link rel="stylesheet" href="app.css"/>
+<style>
+:root{--brand:#7B1E3A;--brand-dark:#5C162C;--brand-light:#F8E8EC;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--nav-h:64px}
+html,body{height:100%;margin:0;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#map{position:absolute;inset:0;bottom:calc(var(--nav-h)+var(--safe-b));z-index:0}
+.glass{background:rgba(255,255,255,.96);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);box-shadow:0 4px 20px rgba(123,30,58,.1)}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;height:calc(var(--nav-h)+var(--safe-b));padding-bottom:var(--safe-b);background:rgba(255,255,255,.97);border-top:1px solid rgba(0,0,0,.06);display:flex;align-items:stretch;justify-content:space-around}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border:none;background:transparent;color:#64748b;font-size:10px;font-weight:600;padding:6px 4px}
+.nav-btn .ico{font-size:22px;line-height:1}.nav-btn.active{color:var(--brand)}
+.nav-fab-wrap{flex:1;display:flex;align-items:center;justify-content:center;margin-top:-18px}
+.nav-fab{width:56px;height:56px;border-radius:50%;border:none;background:var(--brand);color:#fff;font-size:28px;box-shadow:0 6px 20px rgba(123,30,58,.4);display:flex;align-items:center;justify-content:center}
+.top-bar{position:absolute;top:0;left:0;right:0;z-index:20;padding:calc(8px + var(--safe-t)) 12px 8px;display:flex;align-items:center;gap:8px;pointer-events:none}
+.top-bar>*{pointer-events:auto}
+.brand-pill{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:16px}
+.brand-text .name{font-size:12px;font-weight:800;color:var(--brand)}.brand-text .sub{font-size:10px;color:#94a3b8}
+.icon-btn{width:44px;height:44px;border-radius:14px;border:none;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(255,255,255,.96);box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.filters{position:absolute;left:0;right:0;z-index:20;top:calc(56px + var(--safe-t));padding:0 12px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
+.filters>*{pointer-events:auto}
+.chip{flex-shrink:0;border:1.5px solid transparent;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:600;color:#64748b;background:rgba(255,255,255,.96);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.chip.on{border-color:var(--brand);background:var(--brand-light);color:var(--brand);font-weight:700}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:min(88vh,calc(100% - 40px - var(--safe-t)));background:#fff;border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .3s;pointer-events:none;display:flex;flex-direction:column;padding-bottom:var(--safe-b)}
+.sheet.open{transform:translateY(0);pointer-events:auto}
+.sheet-handle{width:40px;height:5px;background:#e2e8f0;border-radius:99px;margin:10px auto 4px}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.modal-sheet{width:100%;max-width:480px;max-height:min(92vh,calc(100% - 24px - var(--safe-t)));background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding-bottom:var(--safe-b)}
+.btn-brand{background:var(--brand);color:#fff;border:none}.btn-brand:active{background:var(--brand-dark)}
+.input{width:100%;border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:16px;-webkit-appearance:none;background:#fff}
+.input:focus{outline:2px solid var(--brand);outline-offset:1px}
+.label{font-size:11px;font-weight:700;color:#64748b;display:block;margin-bottom:6px;text-transform:uppercase}
+#listView{display:none;position:fixed;inset:0;z-index:45;background:#fff;flex-direction:column;padding-top:var(--safe-t);padding-bottom:calc(var(--nav-h)+var(--safe-b))}
+#listView.show{display:flex}
+.leaflet-bottom{bottom:calc(var(--nav-h)+var(--safe-b)+8px)!important;z-index:10!important}
+.primary-btn{width:100%;min-height:48px;border-radius:14px;font-size:15px;font-weight:700;border:none;display:flex;align-items:center;justify-content:center}
+.secondary-btn{min-height:44px;border-radius:12px;font-size:13px;font-weight:700;border:none;padding:0 14px;background:#f1f5f9;color:#1e293b}
+.danger-btn{background:#fef2f2;color:#dc2626}
+.sheet-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet-footer{flex-shrink:0;padding:12px 16px;border-top:1px solid #f1f5f9;display:flex;gap:8px}
+.sheet-header{flex-shrink:0;padding:4px 16px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.close-x{width:40px;height:40px;border:none;background:transparent;font-size:24px;color:#94a3b8;display:flex;align-items:center;justify-content:center}
+.badge{position:absolute;top:2px;right:calc(50% - 22px);min-width:16px;height:16px;padding:0 4px;background:var(--brand);color:#fff;font-size:10px;font-weight:800;border-radius:99px;display:flex;align-items:center;justify-content:center}
+</style>
 </head>
 <body>
-<div id="map" role="application" aria-label="Mappa immobili"></div>
+<div id="map"></div>
 <div class="top-bar">
   <div class="brand-pill glass">
-    <img src="logo.svg" alt="Prisma Casa" width="32" height="32"/>
-    <div class="brand-text">
-      <div class="name">prisma casa</div>
-      <div class="sub">Gestionale Zona</div>
-    </div>
+    <div style="width:32px;height:32px;border-radius:8px;background:var(--brand);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:14px">P</div>
+    <div class="brand-text"><div class="name">prisma casa</div><div class="sub">Gestionale Zona</div></div>
   </div>
-  <div class="top-actions">
-    <button type="button" class="icon-btn" onclick="centerOnUser()" aria-label="GPS">📍</button>
-    <button type="button" class="icon-btn" onclick="toggleLayer()" aria-label="Layer mappa">🗺️</button>
+  <div style="margin-left:auto;display:flex;gap:6px">
+    <button type="button" class="icon-btn" onclick="centerOnUser()">📍</button>
+    <button type="button" class="icon-btn" onclick="toggleLayer()">🗺️</button>
   </div>
 </div>
-<div id="filters" class="filters" role="toolbar" aria-label="Filtra per stato">
+<div id="filters" class="filters">
   <button type="button" class="chip on" data-f="all" onclick="setFilter('all')">Tutti</button>
   <button type="button" class="chip" data-f="libero" onclick="setFilter('libero')">Liberi</button>
   <button type="button" class="chip" data-f="trattativa" onclick="setFilter('trattativa')">Trattativa</button>
@@ -42,36 +70,30 @@
   <button type="button" class="chip" data-f="affittato" onclick="setFilter('affittato')">Affitto</button>
   <button type="button" class="chip" data-f="venduto" onclick="setFilter('venduto')">Venduti</button>
 </div>
-<nav class="bottom-nav" aria-label="Navigazione principale">
-  <button type="button" class="nav-btn active" id="navMap" onclick="showMap()" aria-label="Mappa"><span class="ico">🗺️</span><span>Mappa</span></button>
-  <button type="button" class="nav-btn" id="navList" onclick="showList()" aria-label="Lista"><span class="ico">📋</span><span>Lista</span></button>
-  <div class="nav-fab-wrap"><button type="button" class="nav-fab" onclick="openAdd()" aria-label="Nuovo edificio">+</button></div>
-  <button type="button" class="nav-btn" id="navAgenda" onclick="openAgenda()" aria-label="Agenda" style="position:relative"><span class="ico">📅</span><span>Agenda</span><span id="badge" class="badge" style="display:none">0</span></button>
-  <button type="button" class="nav-btn" id="navTools" onclick="openTools()" aria-label="Strumenti"><span class="ico">🛠️</span><span>Tool</span></button>
+<nav class="bottom-nav">
+  <button type="button" class="nav-btn active" id="navMap" onclick="showMap()"><span class="ico">🗺️</span><span>Mappa</span></button>
+  <button type="button" class="nav-btn" id="navList" onclick="showList()"><span class="ico">📋</span><span>Lista</span></button>
+  <div class="nav-fab-wrap"><button type="button" class="nav-fab" onclick="openAdd()">+</button></div>
+  <button type="button" class="nav-btn" id="navAgenda" onclick="openAgenda()" style="position:relative"><span class="ico">📅</span><span>Agenda</span><span id="badge" class="badge" style="display:none">0</span></button>
+  <button type="button" class="nav-btn" id="navTools" onclick="openTools()"><span class="ico">🛠️</span><span>Tool</span></button>
 </nav>
 <div id="listView">
-  <div style="padding:12px 16px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:10px">
+  <div style="padding:12px 16px;border-bottom:1px solid #f1f5f9;display:flex;gap:10px;align-items:center">
     <h2 style="font-size:18px;font-weight:800;flex:1;margin:0">Immobili</h2>
-    <input id="listSearch" class="input" style="max-width:150px;padding:10px 12px;font-size:15px" placeholder="Cerca…" oninput="renderList()"/>
+    <input id="listSearch" class="input" style="max-width:150px;padding:10px;font-size:15px" placeholder="Cerca…" oninput="renderList()"/>
   </div>
   <div id="listBody" class="sheet-body" style="padding:12px"></div>
 </div>
-<div id="panel" class="sheet" role="dialog" aria-modal="true" aria-label="Dettaglio immobile">
-  <div id="panelHandle" class="sheet-handle"></div>
+<div id="panel" class="sheet">
+  <div class="sheet-handle"></div>
   <div class="sheet-header">
-    <div style="min-width:0;flex:1">
-      <h2 id="p-addr" style="font-size:17px;font-weight:800;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</h2>
-      <p id="p-meta" style="font-size:12px;color:#94a3b8;margin:4px 0 0">—</p>
-    </div>
-    <button type="button" class="close-x" onclick="closePanel()" aria-label="Chiudi">×</button>
+    <div style="min-width:0;flex:1"><h2 id="p-addr" style="font-size:17px;font-weight:800;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</h2><p id="p-meta" style="font-size:12px;color:#94a3b8;margin:4px 0 0">—</p></div>
+    <button type="button" class="close-x" onclick="closePanel()">×</button>
   </div>
   <div style="padding:0 16px 8px;display:flex;gap:6px;flex-wrap:wrap">
     <span id="p-status" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:#f1f5f9">—</span>
     <span id="p-omi" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--brand-light);color:var(--brand)">OMI —</span>
   </div>
-  <div id="p-contact" style="padding:0 16px 6px;font-size:13px;color:#475569;display:none"></div>
-  <div id="p-photos" style="padding:0 16px 8px;display:none;gap:8px;overflow-x:auto"></div>
-  <div id="p-notes" style="padding:0 16px 8px;font-size:12px;color:#94a3b8;font-style:italic;display:none"></div>
   <div id="apts" class="sheet-body" style="padding:0 16px 8px"></div>
   <div class="sheet-footer">
     <button type="button" class="secondary-btn" onclick="openEditBuilding()">Modifica</button>
@@ -82,31 +104,24 @@
 <div id="tools" class="modal" style="display:none" onclick="if(event.target===this)closeTools()">
   <div class="modal-sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0">Strumenti</h3><button type="button" class="close-x" onclick="closeTools()" aria-label="Chiudi">×</button></div>
+    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0">Strumenti</h3><button type="button" class="close-x" onclick="closeTools()">×</button></div>
     <div class="sheet-body" style="padding:0 16px 16px">
-      <div style="margin-bottom:20px">
-        <div style="font-size:11px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:10px">Metro stanze</div>
+      <div style="margin-bottom:16px">
+        <div class="label">Metro stanze</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div><label class="label" for="rw">Larghezza m</label><input type="number" step="0.01" min="0" id="rw" value="4.5" class="input" oninput="calcRoom()"/></div>
-          <div><label class="label" for="rl">Lunghezza m</label><input type="number" step="0.01" min="0" id="rl" value="5.2" class="input" oninput="calcRoom()"/></div>
+          <div><label class="label" for="rw">Larghezza m</label><input type="number" step="0.01" id="rw" value="4.5" class="input" oninput="calcRoom()"/></div>
+          <div><label class="label" for="rl">Lunghezza m</label><input type="number" step="0.01" id="rl" value="5.2" class="input" oninput="calcRoom()"/></div>
         </div>
         <div style="margin-top:10px;border-radius:16px;padding:16px;text-align:center;background:var(--brand-light)"><div id="rmq" style="font-size:28px;font-weight:900;color:var(--brand)">23.4 mq</div></div>
       </div>
-      <div style="margin-bottom:20px">
-        <div style="font-size:11px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:10px">Calcolo mutuo</div>
-        <div><label class="label" for="ma">Importo €</label><input type="number" min="0" id="ma" value="180000" class="input" oninput="calcMort()"/></div>
+      <div>
+        <div class="label">Calcolo mutuo</div>
+        <div><label class="label" for="ma">Importo €</label><input type="number" id="ma" value="180000" class="input" oninput="calcMort()"/></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
           <div><label class="label" for="my">Anni</label><select id="my" class="input" onchange="calcMort()"><option>15</option><option selected>20</option><option>25</option><option>30</option></select></div>
-          <div><label class="label" for="mr">Tasso %</label><input type="number" step="0.05" min="0" id="mr" value="3.25" class="input" oninput="calcMort()"/></div>
+          <div><label class="label" for="mr">Tasso %</label><input type="number" step="0.05" id="mr" value="3.25" class="input" oninput="calcMort()"/></div>
         </div>
         <div style="margin-top:10px;border-radius:16px;padding:16px;text-align:center" class="btn-brand"><div id="mm" style="font-size:24px;font-weight:900">€ —</div><div style="font-size:11px;opacity:.9">Rata mensile</div></div>
-      </div>
-      <div style="border-top:1px solid #f1f5f9;padding-top:14px;display:flex;flex-direction:column;gap:8px">
-        <div style="font-size:11px;font-weight:800;color:var(--brand);text-transform:uppercase;margin-bottom:4px">Dati</div>
-        <button type="button" class="secondary-btn" style="width:100%" onclick="exportCSV()">Export CSV immobili</button>
-        <button type="button" class="secondary-btn" style="width:100%" onclick="exportJSON()">Backup JSON</button>
-        <label class="secondary-btn" style="width:100%;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer">Ripristina JSON<input type="file" accept="application/json,.json" style="display:none" onchange="importJSON(event)"/></label>
-        <button type="button" class="secondary-btn" style="width:100%" onclick="requestNotify()">Promemoria agenda</button>
       </div>
     </div>
   </div>
@@ -114,11 +129,11 @@
 <div id="agenda" class="modal" style="display:none" onclick="if(event.target===this)closeAgenda()">
   <div class="modal-sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0">Agenda</h3><button type="button" class="close-x" onclick="closeAgenda()" aria-label="Chiudi">×</button></div>
+    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0">Agenda</h3><button type="button" class="close-x" onclick="closeAgenda()">×</button></div>
     <div style="padding:0 12px 12px;display:flex;gap:8px;align-items:center;border-bottom:1px solid #f1f5f9">
-      <button type="button" class="secondary-btn" onclick="navDay(-1)" style="padding:0 12px">←</button>
+      <button type="button" class="secondary-btn" onclick="navDay(-1)">←</button>
       <span id="aday" style="flex:1;text-align:center;font-size:14px;font-weight:700"></span>
-      <button type="button" class="secondary-btn" onclick="navDay(1)" style="padding:0 12px">→</button>
+      <button type="button" class="secondary-btn" onclick="navDay(1)">→</button>
       <button type="button" class="primary-btn btn-brand" style="width:auto;padding:0 16px;min-height:40px" onclick="openEventForm()">+</button>
     </div>
     <div id="elist" class="sheet-body" style="padding:12px 16px;min-height:140px"></div>
@@ -127,15 +142,15 @@
 <div id="bform" class="modal" style="display:none" onclick="if(event.target===this)closeBForm()">
   <div class="modal-sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0" id="bform-title">Nuovo edificio</h3><button type="button" class="close-x" onclick="closeBForm()" aria-label="Chiudi">×</button></div>
+    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0" id="bform-title">Nuovo edificio</h3><button type="button" class="close-x" onclick="closeBForm()">×</button></div>
     <div class="sheet-body" style="padding:0 16px 8px">
-      <div style="margin-bottom:12px"><label class="label" for="ba">Indirizzo</label><div style="display:flex;gap:8px"><input id="ba" class="input" style="flex:1" placeholder="Via Roma 12, Milano" autocomplete="street-address"/><button type="button" class="primary-btn btn-brand" style="width:auto;padding:0 14px;min-height:48px" onclick="geocodeAddress()">Cerca</button></div><div id="geoResults" style="margin-top:6px;display:none"></div></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px"><div><label class="label" for="blat">Lat</label><input id="blat" type="number" step="any" class="input"/></div><div><label class="label" for="blng">Lng</label><input id="blng" type="number" step="any" class="input"/></div></div>
+      <div style="margin-bottom:12px"><label class="label" for="ba">Indirizzo</label><input id="ba" class="input" placeholder="Via Roma 12, Milano"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div><label class="label" for="blat">Lat</label><input id="blat" type="number" step="any" class="input"/></div>
+        <div><label class="label" for="blng">Lng</label><input id="blng" type="number" step="any" class="input"/></div>
+      </div>
       <div style="margin-bottom:12px"><label class="label" for="bomi">OMI €/mq</label><input id="bomi" type="number" class="input" value="2800"/></div>
-      <div style="margin-bottom:12px"><label class="label" for="bphone">Telefono</label><input id="bphone" type="tel" class="input" placeholder="+39 …" inputmode="tel"/></div>
-      <div style="margin-bottom:12px"><label class="label" for="bnotes">Note</label><textarea id="bnotes" class="input" rows="2" placeholder="Note visita…" style="resize:vertical"></textarea></div>
-      <div style="margin-bottom:12px"><label class="label">Foto</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="secondary-btn" style="cursor:pointer">Aggiungi<input type="file" accept="image/*" capture="environment" style="display:none" onchange="addPhoto(event)"/></label><div id="bphotos" style="display:flex;gap:8px;overflow-x:auto"></div></div></div>
-      <p style="font-size:11px;color:#94a3b8;margin:0 0 8px">Tocca la mappa per le coordinate, oppure cerca l’indirizzo.</p>
+      <p style="font-size:11px;color:#94a3b8">Tocca la mappa per le coordinate.</p>
     </div>
     <div class="sheet-footer"><button type="button" class="primary-btn btn-brand" onclick="saveBuildingForm()">Salva edificio</button></div>
   </div>
@@ -143,11 +158,16 @@
 <div id="aform" class="modal" style="display:none" onclick="if(event.target===this)closeAForm()">
   <div class="modal-sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0" id="aform-title">Unità</h3><button type="button" class="close-x" onclick="closeAForm()" aria-label="Chiudi">×</button></div>
+    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0" id="aform-title">Unità</h3><button type="button" class="close-x" onclick="closeAForm()">×</button></div>
     <div class="sheet-body" style="padding:0 16px 8px">
-      <div style="margin-bottom:12px"><label class="label" for="aname">Nome / Interno</label><input id="aname" class="input" placeholder="Int. 3 · Piano 2"/></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px"><div><label class="label" for="amq">Mq</label><input id="amq" type="number" min="0" class="input" inputmode="decimal"/></div><div><label class="label" for="aprice">Prezzo €</label><input id="aprice" type="number" min="0" class="input" inputmode="numeric"/></div></div>
-      <div style="margin-bottom:12px"><label class="label" for="astatus">Stato</label><select id="astatus" class="input"><option value="libero">Libero</option><option value="occupato">Occupato</option><option value="trattativa">Trattativa</option><option value="venduto">Venduto</option><option value="affittato">Affittato</option></select></div>
+      <div style="margin-bottom:12px"><label class="label" for="aname">Nome</label><input id="aname" class="input" placeholder="Int. 3 · Piano 2"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div><label class="label" for="amq">Mq</label><input id="amq" type="number" class="input"/></div>
+        <div><label class="label" for="aprice">Prezzo €</label><input id="aprice" type="number" class="input"/></div>
+      </div>
+      <div style="margin-bottom:12px"><label class="label" for="astatus">Stato</label>
+        <select id="astatus" class="input"><option value="libero">Libero</option><option value="occupato">Occupato</option><option value="trattativa">Trattativa</option><option value="venduto">Venduto</option><option value="affittato">Affittato</option></select>
+      </div>
     </div>
     <div class="sheet-footer"><button type="button" class="primary-btn btn-brand" onclick="saveAptForm()">Salva unità</button></div>
   </div>
@@ -155,13 +175,91 @@
 <div id="eform" class="modal" style="display:none" onclick="if(event.target===this)closeEForm()">
   <div class="modal-sheet" onclick="event.stopPropagation()">
     <div class="sheet-handle"></div>
-    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0">Appuntamento</h3><button type="button" class="close-x" onclick="closeEForm()" aria-label="Chiudi">×</button></div>
+    <div class="sheet-header"><h3 style="font-size:17px;font-weight:800;margin:0">Appuntamento</h3><button type="button" class="close-x" onclick="closeEForm()">×</button></div>
     <div class="sheet-body" style="padding:0 16px 8px">
-      <div style="margin-bottom:12px"><label class="label" for="etitle">Titolo</label><input id="etitle" class="input" placeholder="Visita immobile…"/></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px"><div><label class="label" for="etime">Ora</label><input id="etime" type="time" class="input" value="10:00"/></div><div><label class="label" for="eplace">Luogo</label><input id="eplace" class="input" placeholder="Opzionale"/></div></div>
+      <div style="margin-bottom:12px"><label class="label" for="etitle">Titolo</label><input id="etitle" class="input"/></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><label class="label" for="etime">Ora</label><input id="etime" type="time" class="input" value="10:00"/></div>
+        <div><label class="label" for="eplace">Luogo</label><input id="eplace" class="input"/></div>
+      </div>
     </div>
     <div class="sheet-footer"><button type="button" class="primary-btn btn-brand" onclick="saveEventForm()">Salva</button></div>
   </div>
 </div>
-<script src="app.js"></script>
+<script>
+const K={b:'pc_b_v3',e:'pc_e_v3'};const BRAND='#7B1E3A';
+let map,markers={},cur=null,filter='all',day=new Date(),lastClick=null,street,sat,satOn=false,editBId=null,editAIdx=null;
+day.setHours(0,0,0,0);
+const esc=s=>{if(s==null)return'';return String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"')};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let buildings=load(K.b,[]),events=load(K.e,[]);
+const dayKey=d=>{const x=d instanceof Date?d:new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const col=s=>({libero:'#22c55e',occupato:'#f59e0b',trattativa:BRAND,venduto:'#94a3b8',affittato:'#a855f7'})[s]||'#64748b';
+function sum(a){if(!a||!a.length)return{main:'libero',label:'Nessuna unità'};const c={};a.forEach(x=>{const k=(x.status||'libero').toLowerCase();c[k]=(c[k]||0)+1});const m=Object.keys(c).sort((x,y)=>c[y]-c[x])[0];return{main:m,label:a.length+' unità · '+m}}
+function matchesFilter(b){if(filter==='all')return true;const a=b.apartments||[];if(!a.length)return filter==='libero';return a.some(x=>(x.status||'libero')===filter)}
+function init(){
+  map=L.map('map',{zoomControl:false}).setView([45.4642,9.19],14);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OSM'}).addTo(map);
+  sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19});
+  map.on('click',e=>{lastClick=e.latlng;const bf=document.getElementById('bform');if(bf&&bf.style.display!=='none'&&bf.style.display!==''){document.getElementById('blat').value=e.latlng.lat.toFixed(6);document.getElementById('blng').value=e.latlng.lng.toFixed(6)}});
+  setTimeout(()=>map.invalidateSize(),120);
+  if(!buildings.length){buildings=[{id:'d1',address:'Via Torino 12, Milano',lat:45.4612,lng:9.185,omi:4200,apartments:[{name:'Int.1 · P.2',mq:75,status:'libero',price:385000},{name:'Int.4 · P.3',mq:92,status:'trattativa',price:460000}]},{id:'d2',address:'C.so Buenos Aires 45, Milano',lat:45.478,lng:9.207,omi:5100,apartments:[{name:'Monolocale',mq:38,status:'affittato',price:null}]}];save(K.b,buildings)}
+  render();updateBadge();
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],14),()=>{},{timeout:8000});
+}
+function render(){
+  if(!map)return;Object.values(markers).forEach(m=>{try{map.removeLayer(m)}catch(_){}});markers={};
+  buildings.filter(matchesFilter).forEach(b=>{
+    if(typeof b.lat!=='number')return;const s=sum(b.apartments);const color=col(s.main);
+    const icon=L.divIcon({className:'',html:`<div style="background:${color};width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>`,iconSize:[28,28],iconAnchor:[14,28]});
+    const m=L.marker([b.lat,b.lng],{icon,draggable:true}).addTo(map);
+    m.on('click',e=>{L.DomEvent.stopPropagation(e);openPanel(b.id)});
+    m.on('dragend',e=>{const p=e.target.getLatLng();b.lat=p.lat;b.lng=p.lng;save(K.b,buildings)});
+    markers[b.id]=m;
+  });
+}
+function setFilter(f){filter=f;document.querySelectorAll('#filters .chip').forEach(el=>el.classList.toggle('on',el.dataset.f===f));render()}
+function openPanel(id){
+  const b=buildings.find(x=>x.id===id);if(!b)return;cur=id;
+  document.getElementById('p-addr').textContent=b.address||'—';
+  const s=sum(b.apartments);document.getElementById('p-meta').textContent=s.label;
+  const st=document.getElementById('p-status');st.textContent=s.main.toUpperCase();st.style.background=col(s.main)+'22';st.style.color=col(s.main);
+  document.getElementById('p-omi').textContent=b.omi?('OMI € '+Number(b.omi).toLocaleString('it-IT')+'/mq'):'OMI —';
+  const a=b.apartments||[];
+  document.getElementById('apts').innerHTML=a.length?a.map((x,i)=>`<div style="border:1px solid #f1f5f9;border-radius:16px;padding:12px;display:flex;gap:12px;margin-bottom:8px"><div style="width:10px;height:10px;border-radius:50%;margin-top:6px;background:${col(x.status)}"></div><div style="flex:1"><div style="font-weight:700;font-size:14px">${esc(x.name||'Unità')}</div><div style="font-size:12px;color:#94a3b8">${x.mq?x.mq+' mq':'—'} · ${esc(x.status||'')}</div>${x.price?`<div style="font-size:12px;font-weight:600;color:var(--brand)">€ ${Number(x.price).toLocaleString('it-IT')}</div>`:''}</div><button type="button" onclick="openAptForm(${i})" style="font-size:12px;font-weight:700;color:#64748b;border:none;background:transparent;min-width:44px;min-height:44px">Mod</button><button type="button" onclick="rmApt(${i})" style="font-size:20px;color:#cbd5e1;border:none;background:transparent;min-width:44px;min-height:44px">×</button></div>`).join(''):'<p style="text-align:center;color:#94a3b8;padding:24px">Nessuna unità</p>';
+  document.getElementById('panel').classList.add('open');
+}
+function closePanel(){document.getElementById('panel').classList.remove('open');cur=null}
+function openAdd(){editBId=null;document.getElementById('bform-title').textContent='Nuovo edificio';document.getElementById('ba').value='';document.getElementById('bomi').value='2800';if(lastClick){document.getElementById('blat').value=lastClick.lat.toFixed(6);document.getElementById('blng').value=lastClick.lng.toFixed(6)}else if(map){const c=map.getCenter();document.getElementById('blat').value=c.lat.toFixed(6);document.getElementById('blng').value=c.lng.toFixed(6)}document.getElementById('bform').style.display='flex'}
+function openEditBuilding(){const b=buildings.find(x=>x.id===cur);if(!b)return;editBId=b.id;document.getElementById('bform-title').textContent='Modifica edificio';document.getElementById('ba').value=b.address||'';document.getElementById('blat').value=b.lat;document.getElementById('blng').value=b.lng;document.getElementById('bomi').value=b.omi||'';document.getElementById('bform').style.display='flex'}
+function closeBForm(){document.getElementById('bform').style.display='none'}
+function saveBuildingForm(){const a=document.getElementById('ba').value.trim(),lat=+document.getElementById('blat').value,lng=+document.getElementById('blng').value,omi=+document.getElementById('bomi').value||null;if(!a||isNaN(lat)||isNaN(lng)){alert('Compila indirizzo e coordinate');return}if(editBId){const b=buildings.find(x=>x.id===editBId);Object.assign(b,{address:a,lat,lng,omi})}else{buildings.push({id:'b_'+Date.now(),address:a,lat,lng,omi,apartments:[]})}save(K.b,buildings);closeBForm();render();if(editBId)openPanel(editBId);else if(map)map.setView([lat,lng],16);editBId=null}
+function openAptForm(idx){editAIdx=(typeof idx==='number')?idx:null;document.getElementById('aform-title').textContent=editAIdx!=null?'Modifica unità':'Nuova unità';const b=buildings.find(x=>x.id===cur);const x=(editAIdx!=null&&b&&b.apartments)?b.apartments[editAIdx]:null;document.getElementById('aname').value=x?x.name||'':'';document.getElementById('amq').value=x&&x.mq!=null?x.mq:'';document.getElementById('aprice').value=x&&x.price!=null?x.price:'';document.getElementById('astatus').value=x?x.status||'libero':'libero';document.getElementById('aform').style.display='flex'}
+function closeAForm(){document.getElementById('aform').style.display='none';editAIdx=null}
+function saveAptForm(){const b=buildings.find(x=>x.id===cur);if(!b)return;if(!b.apartments)b.apartments=[];const row={name:document.getElementById('aname').value.trim()||'Unità',mq:+document.getElementById('amq').value||null,price:+document.getElementById('aprice').value||null,status:document.getElementById('astatus').value};if(editAIdx!=null)b.apartments[editAIdx]=row;else b.apartments.push(row);save(K.b,buildings);closeAForm();openPanel(b.id);render()}
+function rmApt(i){const b=buildings.find(x=>x.id===cur);if(!b||!confirm('Eliminare?'))return;b.apartments.splice(i,1);save(K.b,buildings);openPanel(b.id);render()}
+function delBuilding(){if(!cur||!confirm('Eliminare edificio?'))return;buildings=buildings.filter(x=>x.id!==cur);save(K.b,buildings);closePanel();render()}
+function showMap(){document.getElementById('listView').classList.remove('show');setNav('navMap');if(map)setTimeout(()=>map.invalidateSize(),80)}
+function showList(){document.getElementById('listView').classList.add('show');setNav('navList');renderList()}
+function setNav(id){['navMap','navList','navAgenda','navTools'].forEach(i=>{const el=document.getElementById(i);if(el)el.classList.toggle('active',i===id)})}
+function renderList(){const q=(document.getElementById('listSearch').value||'').toLowerCase();let list=buildings.filter(matchesFilter);if(q)list=list.filter(b=>(b.address||'').toLowerCase().includes(q));document.getElementById('listBody').innerHTML=list.length?list.map(b=>{const s=sum(b.apartments);return `<button type="button" style="width:100%;text-align:left;border:1px solid #e2e8f0;border-radius:16px;padding:12px;display:flex;gap:12px;margin-bottom:8px;background:#fff" onclick="showMap();openPanel('${b.id}');map.setView([${b.lat},${b.lng}],16)"><div style="width:12px;height:12px;border-radius:50%;margin-top:4px;background:${col(s.main)}"></div><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.address)}</div><div style="font-size:12px;color:#94a3b8">${esc(s.label)}</div></div></button>`}).join(''):'<p style="text-align:center;color:#94a3b8;padding:32px">Nessun risultato</p>'}
+function openAgenda(){document.getElementById('agenda').style.display='flex';setNav('navAgenda');renderAgenda()}
+function closeAgenda(){document.getElementById('agenda').style.display='none'}
+function navDay(d){day.setDate(day.getDate()+d);renderAgenda()}
+function renderAgenda(){const lab=day.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});document.getElementById('aday').textContent=lab.charAt(0).toUpperCase()+lab.slice(1);const key=dayKey(day);const list=events.filter(x=>dayKey(x.dt)===key).sort((a,b)=>new Date(a.dt)-new Date(b.dt));document.getElementById('elist').innerHTML=list.length?list.map(x=>{const t=new Date(x.dt).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});return `<div style="border-radius:16px;padding:12px;display:flex;gap:12px;margin-bottom:8px;background:var(--brand-light)"><div style="font-weight:900;font-size:14px;color:var(--brand);width:48px">${esc(t)}</div><div style="flex:1"><div style="font-weight:700;font-size:14px">${esc(x.title)}</div>${x.place?`<div style="font-size:12px;color:#94a3b8">${esc(x.place)}</div>`:''}</div><button type="button" onclick="delEv('${esc(x.id)}')" style="border:none;background:transparent;color:#cbd5e1;font-size:18px">×</button></div>`}).join(''):'<p style="text-align:center;color:#94a3b8;padding:32px">Nessun appuntamento</p>';updateBadge()}
+function updateBadge(){const c=events.filter(x=>dayKey(x.dt)===dayKey(new Date())).length;const b=document.getElementById('badge');if(c){b.textContent=String(c);b.style.display='flex'}else b.style.display='none'}
+function openEventForm(){document.getElementById('etitle').value='';document.getElementById('etime').value='10:00';document.getElementById('eplace').value='';document.getElementById('eform').style.display='flex'}
+function closeEForm(){document.getElementById('eform').style.display='none'}
+function saveEventForm(){const title=document.getElementById('etitle').value.trim();if(!title){alert('Titolo obbligatorio');return}const time=document.getElementById('etime').value||'10:00';const[hh,mm]=time.split(':').map(Number);const dt=new Date(day.getFullYear(),day.getMonth(),day.getDate(),hh||10,mm||0,0,0);events.push({id:'e_'+Date.now(),title,dt:dt.toISOString(),place:document.getElementById('eplace').value.trim()});save(K.e,events);closeEForm();renderAgenda()}
+function delEv(id){if(!confirm('Eliminare?'))return;events=events.filter(x=>x.id!==id);save(K.e,events);renderAgenda()}
+function openTools(){document.getElementById('tools').style.display='flex';setNav('navTools');calcRoom();calcMort()}
+function closeTools(){document.getElementById('tools').style.display='none'}
+function calcRoom(){const w=+document.getElementById('rw').value||0,l=+document.getElementById('rl').value||0;document.getElementById('rmq').textContent=(w*l).toFixed(1)+' mq'}
+function calcMort(){const P=+document.getElementById('ma').value||0,y=+document.getElementById('my').value||20,r=(+document.getElementById('mr').value||0)/100/12,n=y*12;const m=n?(r>0?P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):P/n):0;document.getElementById('mm').textContent='€ '+Math.round(m).toLocaleString('it-IT')}
+function toggleLayer(){if(!map)return;if(satOn){map.removeLayer(sat);street.addTo(map)}else{map.removeLayer(street);sat.addTo(map)}satOn=!satOn}
+function centerOnUser(){if(!navigator.geolocation){alert('GPS non disponibile');return}navigator.geolocation.getCurrentPosition(p=>{map.setView([p.coords.latitude,p.coords.longitude],16);lastClick=L.latLng(p.coords.latitude,p.coords.longitude)},()=>alert('Posizione non disponibile'),{enableHighAccuracy:true})}
+document.addEventListener('DOMContentLoaded',init);
+</script>
 </body></html>
